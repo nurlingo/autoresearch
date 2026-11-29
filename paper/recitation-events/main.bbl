@@ -1,0 +1,154 @@
+\begin{thebibliography}{19}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Akhtar et~al.(2024)Akhtar, Benjelloun, Conforti,
+  et~al.]{akhtar2024croissant}
+Mubashara Akhtar, Omar Benjelloun, Costanza Conforti, et~al.
+\newblock Croissant: A metadata format for {ML}-ready datasets.
+\newblock In \emph{Advances in Neural Information Processing Systems, Datasets
+  and Benchmarks Track}, volume~37, 2024.
+
+\bibitem[Alagrami and Eljazzar(2020)]{alagrami2021smartajweed}
+Ali~M Alagrami and Maged~M Eljazzar.
+\newblock Smartajweed automatic recognition of arabic quranic recitation rules.
+\newblock \emph{arXiv preprint arXiv:2101.04200}, 2020.
+
+\bibitem[Askarbekuly et~al.(2026)Askarbekuly, Al~Mdfaa, Helaly, Ferrer, and
+  Mazzara]{askarbekuly2026autoresearch}
+Nursultan Askarbekuly, Mohamad Al~Mdfaa, Ahmed Helaly, Gonzalo Ferrer, and
+  Manuel Mazzara.
+\newblock Autoresearch with coding agents: Generalizers and metric-maximizers
+  on {Quran} recitation data.
+\newblock In \emph{Analysis of Images, Social Networks and Texts (AIST)},
+  Lecture Notes in Computer Science, pages 392--410. Springer, 2026.
+\newblock \doi{10.1007/978-3-032-41546-2_25}.
+
+\bibitem[Balula et~al.(2021)Balula, Rashwan, and Abdou]{farghaly2021asrreview}
+Nazik~O’mar Balula, Mohsen Rashwan, and Shrief Abdou.
+\newblock Automatic speech recognition (asr) systems for learning arabic
+  language and al-quran recitation: a review.
+\newblock \emph{International Journal of Computer Science and Mobile
+  Computing}, 10\penalty0 (7):\penalty0 91--100, 2021.
+
+\bibitem[Chan et~al.(2025)Chan, Chowdhury, Jaffe, Aung, Sherburn, Mays,
+  Starace, Liu, Maksin, Patwardhan, et~al.]{chan2024mlebench}
+Jun~Shern Chan, Neil Chowdhury, Oliver Jaffe, James Aung, Dane Sherburn, Evan
+  Mays, Giulio Starace, Kevin Liu, Leon Maksin, Tejal Patwardhan, et~al.
+\newblock Mle-bench: Evaluating machine learning agents on machine learning
+  engineering.
+\newblock In \emph{International Conference on Learning Representations},
+  volume 2025, pages 50466--50494, 2025.
+
+\bibitem[Gebru et~al.(2021)Gebru, Morgenstern, Vecchione, Vaughan, Wallach,
+  Daum{\'e}~III, and Crawford]{gebru2021datasheets}
+Timnit Gebru, Jamie Morgenstern, Briana Vecchione, Jennifer~Wortman Vaughan,
+  Hanna Wallach, Hal Daum{\'e}~III, and Kate Crawford.
+\newblock Datasheets for datasets.
+\newblock \emph{Communications of the ACM}, 64\penalty0 (12):\penalty0 86--92,
+  2021.
+
+\bibitem[Hossain et~al.(2026)Hossain, Islam, and
+  Obaidellah]{alharbi2026comparative}
+Nabil~Mosharraf Hossain, Riasat Islam, and Unaizah Obaidellah.
+\newblock A comparative study of pretrained transformer models for quranic asr:
+  Speech representations, label formats, and dataset composition.
+\newblock \emph{arXiv preprint arXiv:2606.19747}, 2026.
+
+\bibitem[Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan]{jimenez2024swebench}
+Carlos~E Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan.
+\newblock Swe-bench: Can language models resolve real-world github issues?
+\newblock In \emph{International Conference on Learning Representations},
+  volume 2024, pages 54107--54157, 2024.
+
+\bibitem[Karpathy(2026)]{karpathy2026autoresearch}
+Andrej Karpathy.
+\newblock autoresearch: {AI} agents running research on single-{GPU} nanochat
+  training automatically.
+\newblock GitHub repository, 2026.
+\newblock \url{https://github.com/karpathy/autoresearch}, accessed 2026-07.
+
+\bibitem[Khan et~al.(2021)Khan, Abid, Moussa, and
+  Abou-Allaban]{yousfi2018tarteel}
+Hamzah~I. Khan, Abubakar Abid, Mohamed~Medhat Moussa, and Anas Abou-Allaban.
+\newblock The {Tarteel} dataset: Crowd-sourced and labeled {Quranic}
+  recitation, 2021.
+
+\bibitem[Krakovna et~al.(2020)Krakovna, Uesato, Mikulik, Rahtz, Everitt, Kumar,
+  Kenton, Leike, and Legg]{krakovna2020specification}
+Victoria Krakovna, Jonathan Uesato, Vladimir Mikulik, Matthew Rahtz, Tom
+  Everitt, Ramana Kumar, Zac Kenton, Jan Leike, and Shane Legg.
+\newblock Specification gaming: the flip side of ai ingenuity.
+\newblock DeepMind Blog, 2020.
+\newblock URL
+  \url{https://deepmind.google/blog/specification-gaming-the-flip-side-of-ai-ingenuity}.
+
+\bibitem[Manheim and Garrabrant(2019)]{manheim2018goodhart}
+David Manheim and Scott Garrabrant.
+\newblock Categorizing variants of {Goodhart's} law.
+\newblock \emph{arXiv preprint arXiv:1803.04585}, 2019.
+
+\bibitem[Nathani et~al.(2025)Nathani, Madaan, Roberts, Bashlykov, Menon, Moens,
+  Budhiraja, Magka, Vorotilov, Chaurasia, et~al.]{nathani2025mlgym}
+Deepak Nathani, Lovish Madaan, Nicholas Roberts, Nikolay Bashlykov, Ajay Menon,
+  Vincent Moens, Amar Budhiraja, Despoina Magka, Vladislav Vorotilov, Gaurav
+  Chaurasia, et~al.
+\newblock Mlgym: A new framework and benchmark for advancing ai research
+  agents.
+\newblock \emph{arXiv preprint arXiv:2502.14499}, 2025.
+
+\bibitem[Salameh et~al.(2024)Salameh, Al~Mdfaa, Askarbekuly, and
+  Mazzara]{salameh2024quranic}
+Raghad Salameh, Mohamad Al~Mdfaa, Nursultan Askarbekuly, and Manuel Mazzara.
+\newblock Quranic audio dataset: Crowdsourced and labeled recitation from
+  non-{Arabic} speakers.
+\newblock \emph{Procedia Computer Science}, 246:\penalty0 2684--2693, 2024.
+\newblock \doi{10.1016/j.procs.2024.09.404}.
+\newblock 28th International Conference on Knowledge Based and Intelligent
+  Information and Engineering Systems (KES 2024).
+
+\bibitem[Salman et~al.(2025)Salman, Qazi, and Alam]{salman2026quranmd}
+Muhammad~Umar Salman, Mohammad~Areeb Qazi, and Mohammed~Talha Alam.
+\newblock Quran-{MD}: A fine-grained multimodal dataset of the quran.
+\newblock In \emph{5th Muslims in ML Workshop co-located with NeurIPS 2025},
+  2025.
+
+\bibitem[Shriberg(1994)]{shriberg1994}
+Elizabeth~Ellen Shriberg.
+\newblock Preliminaries to a theory of speech disfluencies.
+\newblock \emph{Doctoral dissertation, University of California at Berkeley},
+  1994.
+
+\bibitem[Tabbal et~al.(2006)Tabbal, El~Falou, and Monla]{tabbal2006recitation}
+Hassan Tabbal, W~El~Falou, and B~Monla.
+\newblock Analysis and implementation of a" quranic" verses delimitation system
+  in audio files using speech recognition techniques.
+\newblock In \emph{2006 2nd international conference on information \&
+  communication technologies}, volume~2, pages 2979--2984. IEEE, 2006.
+
+\bibitem[Wijk et~al.(2025)Wijk, Lin, Becker, Jawhar, Parikh, Broadley, Chan,
+  Chen, Clymer, Dhyani, Ericheva, Garcia, Goodrich, Jurkovic, Kinniment, Lajko,
+  Nix, Sato, Saunders, Taran, West, and Barnes]{wijk2024rebench}
+Hjalmar Wijk, Tao~Roa Lin, Joel Becker, Sami Jawhar, Neev Parikh, Thomas
+  Broadley, Lawrence Chan, Michael Chen, Joshua~M Clymer, Jai Dhyani, Elena
+  Ericheva, Katharyn Garcia, Brian Goodrich, Nikola Jurkovic, Megan Kinniment,
+  Aron Lajko, Seraphina Nix, Lucas Jun~Koba Sato, William Saunders, Maksym
+  Taran, Ben West, and Elizabeth Barnes.
+\newblock {RE}-bench: Evaluating frontier {AI} r\&d capabilities of language
+  model agents against human experts.
+\newblock In \emph{Forty-second International Conference on Machine Learning},
+  2025.
+
+\bibitem[Witt and Young(2000)]{witt2000goodness}
+Silke~M Witt and Steve~J Young.
+\newblock Phone-level pronunciation scoring and assessment for interactive
+  language learning.
+\newblock \emph{Speech communication}, 30\penalty0 (2-3):\penalty0 95--108,
+  2000.
+
+\end{thebibliography}

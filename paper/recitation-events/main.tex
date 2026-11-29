@@ -1,0 +1,201 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[numbers,sort]{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{microtype}
+
+% Venue not chosen yet: neutral layout, anonymous. Reformat to the venue's
+% template once it is chosen. Every number traces to the files listed in
+% README.md.
+
+\title{What Counts as a Mistake?\\A Benchmark for Interpreting Quran Recitation Transcripts}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quran memorization is checked by a listener who knows which slips matter. An application that stands in for that listener can transcribe the recitation and diff it against the text, but a diff only says \emph{where} the transcript differs, not \emph{what} a teacher would say about it. In our data, 46\% of the differences are not mistakes at all: repetitions after a breath, slips the reciter immediately repaired, the opening formulas, and spellings the written tradition accepts. We release a benchmark that makes this distinction executable: 200 production recordings (1,038 scored units, 469 events) annotated with a ten-label scheme that separates \emph{mistakes}, \emph{corrected} slips and \emph{benign} differences, split into 100 annotated training and 100 hidden test recordings, with an evaluator that scores label and word position together. A plain diff finds two thirds of the test events but names fewer than half correctly (label-aware F1 0.491), and the application's hand-built components do no better (0.483). The benchmark records three generations of the application's detector. A coding agent working from the rubric and twenty constructed examples reached 0.784. Given 290 annotated training events as well, the same kind of agent produced solutions scoring 0.905 to 0.945 in thirty minutes. The best beats its predecessor by 0.159 (95\% CI 0.073--0.248) and now runs in production. The agent runs also show where the remaining difficulty lies: in the conventions the annotation stipulates, and in a development loop that rewards fitting the training set once it stops teaching. We argue that for tasks like this one, the scarce resource is no longer the algorithm but the specification: annotated data and an executable evaluator in a shared format.
+\end{abstract}
+
+\section{Introduction}
+
+Memorizing the Quran is traditionally done in front of a teacher. The learner recites, and the teacher stops them at a mistake and lets everything else pass. That second half is most of the skill. A reciter who repeats a phrase to regain their place, says a word wrongly and fixes it in the same breath, or begins with the formula seeking refuge from Satan has not made a mistake, and a teacher who flagged any of these would be a poor teacher. Teachers are scarce relative to learners, so applications try to stand in for them, typically by transcribing the recitation with commercial speech recognition and comparing the transcript with the reference text.
+
+The comparison is where such applications go wrong. Edit distance locates differences reliably and interprets none of them. In the 200 recordings we annotate, 73\% of ayah units carry no event at all, and of the 469 events in the rest, 215 (46\%) are benign or corrected rather than mistakes. Even excluding the opening formulas, a third of within-ayah differences are things a teacher would let pass. A diff-based checker reports all of them as errors. We do not measure what this costs learners, but the direction is clear: false correction is the failure mode a memorization aid can least afford, because a learner who is told they are wrong when they are right either stops trusting the tool or starts doubting what they memorized correctly.
+
+The difficulty is not detection; it is definition. Which spelling differences are accepted, and in which contexts? Does a repeated phrase count once or twice, and where does its span end? Is a wrong word followed by the right one a repair or a substitution? None of these is answered by the transcript. They are conventions, and until they are written down there is nothing for an algorithm to be correct about. This paper writes them down, in a form a program can be scored against.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item \textbf{A label scheme} (Section~\ref{sec:scheme}) in which a repetition, a repair, an opening formula and an accepted spelling are categories of their own rather than degrees of error: ten labels crossing what happened (substitution, omission, insertion, repetition, \dots) with what a teacher would make of it (\emph{mistake}, \emph{corrected}, \emph{benign}).
+\item \textbf{A dataset} (Section~\ref{sec:data}) of 200 recordings from a deployed application, every event typed, localized in the original transcript tokens and anchored in the reference, with every occurrence of a repeated or repaired attempt linked, and a 100-recording test split that no development process has seen.
+\item \textbf{An executable evaluator} (Section~\ref{sec:eval}) that scores label and both spans together and credits a multi-location event once.
+\item \textbf{Baselines and an agent case study} (Sections~\ref{sec:results}--\ref{sec:agents}): a plain diff, the application's hand-built components, the agent-written detector it deployed before annotations existed, and four coding-agent runs given the annotations. We analyse what the runs still get wrong and how the development loop itself overfits.
+\end{enumerate}
+
+The last result motivates the argument of Section~\ref{sec:discussion}. The application's detector went through three generations. Hand-written components scored 0.483 on our test split. An agent working from the rubric and twenty constructed examples scored 0.784. An agent working from the rubric and the annotated training split scored 0.945. The models did not get much better between the second and third generations. The specification did. When the algorithm becomes cheap, the dataset and the evaluator become the durable contribution, and their value grows with every system that can be pointed at them, which makes a shared format worth agreeing on.
+
+\section{Related work}
+
+Machine support for Quran recitation has mostly worked from audio: verse delimitation with speech recognition~\citep{tabbal2006recitation}, tajweed-rule classification from the acoustic signal~\citep{alagrami2021smartajweed}, and pretrained encoders for Quranic ASR~\citep{alharbi2026comparative}, reviewed by~\citet{farghaly2021asrreview}. The datasets follow the same shape. Tarteel crowd-sources and labels recitations~\citep{yousfi2018tarteel}, a later corpus labels non-Arabic speakers' recitations in six categories with inter-rater agreement~\citep{salameh2024quranic}, and Quran-MD aligns verse and word audio with text~\citep{salman2026quranmd}. These mark a recording, a word or a phone as correct or incorrect, each in its own scheme. We label the transcript, and type and locate every difference, including those that are not errors.
+
+Two adjacent fields supply the ideas we combine. Pronunciation assessment scores a learner's attempt against a reference~\citep{witt2000goodness}; disfluency annotation treats a repetition or a repair as its own structure, with a reparandum and a repair, rather than as an error~\citep{shriberg1994}. Our scheme applies the second idea to an ASR transcript checked against a fixed canonical text.
+
+Coding agents are usually measured on software and ML-engineering benchmarks~\citep{jimenez2024swebench,chan2024mlebench,wijk2024rebench,nathani2025mlgym}, and autonomous loops that keep a change only if a score improves are now a common way to deploy them~\citep{karpathy2026autoresearch}. On the ayah-detection task built from the same application's transcripts, agents in such a loop separated into solutions that generalized and solutions that maximized the metric, for instance by memorizing case identifiers~\citep{askarbekuly2026autoresearch}. Optimizing a proxy until it diverges from the goal is a familiar failure~\citep{manheim2018goodhart,krakovna2020specification}; we observe a mild, honest form of it in Section~\ref{sec:agents}. Dataset documentation~\citep{gebru2021datasheets} and machine-readable dataset metadata~\citep{akhtar2024croissant} standardize how a dataset is described; Section~\ref{sec:discussion} argues for also standardizing what its labels mean and how predictions are scored.
+
+\section{What counts as a mistake}\label{sec:scheme}
+
+\textbf{Scope.} The unit of judgement is the text, not the speaker. A label records how the transcript differs from the reference, not whether the reciter or the recognizer caused the difference. Vowel and tajweed errors that a transcript does not record are out of scope; the reference and transcripts are compared without vowel marks.
+
+\textbf{Labels.} Every event receives one of ten labels:
+\begin{itemize}
+\item \emph{mistakes}: \texttt{substitution\_mistake}, \texttt{omission\_mistake}, \texttt{insertion\_mistake};
+\item \emph{corrected}: \texttt{substitution\_corrected}, \texttt{omission\_corrected}, a wrong or missing word the reciter repaired by restarting;
+\item \emph{benign}: \texttt{repetition\_benign} (a correct phrase said again), \texttt{letters\_benign} (the disjoined letters opening some surahs, spoken as letter names), \texttt{spelling\_benign} (a written form the tradition accepts in that context), and the two opening formulas \texttt{isti3adha\_benign} and \texttt{basmala\_benign}.
+\end{itemize}
+A reviewed unit with no event is marked \texttt{clean}, which is distinct from a unit not yet reviewed. An earlier version of the scheme used two fields, an event type and a benign/mistake verdict, plus an \texttt{uncertain} label. Real recordings made both untenable: the verdict was never independent of the type, and \texttt{uncertain} absorbed exactly the cases that needed a decision.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{llll}\toprule
+Reference & Transcript & Label & Spans\\\midrule
+A B C D & A B \textbf{A B} C D & \texttt{repetition\_benign} & both occurrences of A B, linked\\
+A B C D & A \textbf{X B} C D & \texttt{substitution\_corrected} & X and the restored B\\
+A B C D & A B \textbf{X} D & \texttt{substitution\_mistake} & X $\leftrightarrow$ C\\
+A B C D & A B D & \texttt{omission\_mistake} & empty anchor $\leftrightarrow$ C\\
+A B C D & \textbf{F} A B C D & \texttt{basmala\_benign} & F, in its own opening unit\\
+A B \={C} D & A B C D & \texttt{spelling\_benign} & C, only where the rule names it\\
+\bottomrule
+\end{tabular}
+\caption{Schematic events. Letters stand for words; \={C} is a written variant of C. A diff labels the first two rows as an insertion and a substitution, and the last two as an insertion and a substitution again.}
+\label{tab:schematic}
+\end{table}
+
+\textbf{Conventions that took adjudication.} Four decisions are not visible in the data and had to be made explicit.
+\emph{Omissions} include missing beginnings, interiors and endings, with no exemption for the last ayah of a recording; a reviewer cannot infer from position that the reciter meant to stop.
+\emph{Attempts.} A repeat spans the original phrase together with its extra occurrence against one reference copy, and every occurrence is linked to the event. A wrong-then-right attempt is a corrected event; a right-then-wrong restatement is a \texttt{substitution\_mistake} spanning both attempts.
+\emph{Spelling.} Differences removed by an agreed context-independent normalization receive no event. Only a residual form that needs contextual acceptance is \texttt{spelling\_benign}, and the accepted contexts are enumerated rather than generalized, so the label cannot quietly become blanket final-letter deletion. Bare alif where the reference writes hamza on alif is benign; an explicit initial \emph{hamza below} where the reference has \emph{hamza above} is a distinction and a mistake.
+\emph{Localization} uses half-open spans into the original whitespace tokens of both transcript and reference. An empty transcript span anchors an omission, an empty reference span an insertion.
+
+\section{The dataset}\label{sec:data}
+
+\textbf{Source.} Recordings come from a deployed memorization application in which a learner recites a passage of their choosing and the system detects which ayahs were recited. We keep one transcript per distinct recording, exclude a second recording mode whose transcription convention differs, and keep the stored ASR transcript unchanged apart from removing vowel marks. Ayah assignments were reviewed by hand, so detection and segmentation are given rather than scored. The opening formulas, when present, form their own unit. The reference is the unvowelled Tanzil simple-clean text, which preserves hamza, madda and alif maqsura; the only change is that the basmala Tanzil prefixes to the first ayah of 112 surahs forms its own unit.
+
+\textbf{Annotation.} One reviewer approved every recording. Candidate events were drafted with an LLM assistant and reviewed, corrected or withdrawn by the reviewer against the unchanged transcript and the exact reference. Approval is per whole recording: a recording with any open question stays out instead of entering with a hedged label. That is why the scheme needs no \texttt{uncertain} category: uncertainty is expressed by withholding approval. Every recording carries a natural-language summary and every event a note recording why its label was chosen. An earlier 100-recording edition was annotated against a reference with hamza forms folded together and with one location per event. Folding erased distinctions the rubric depends on, so this edition uses a hamza-preserving reference, links every occurrence of a repeated attempt, and was reviewed again under those rules. The earlier edition is superseded and is not part of this release.
+
+\textbf{Splits.} The corpus is frozen as 100 training and 100 test recordings (Table~\ref{tab:data}). Rare labels were deliberately filled so that all ten labels occur in both splits. No recording, and no event-bearing ayah transcript, occurs in both; 52 identical clean ayah transcripts do, since many learners recite the same short surahs correctly. The test split was never present in any development environment, and its annotations are read only by the evaluator in a separate process after a solution is frozen. Selection was purposive, so the counts describe this set rather than estimate how often learners err. The 200 recordings come from twelve learner accounts, and the splits do not separate them. One account contributes 131 recordings (78 train, 53 test) and the three largest contribute 171.
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrr@{\hskip 18pt}lrr}\toprule
+ & train & test & label & train & test\\\midrule
+recordings & 100 & 100 & \texttt{substitution\_mistake} & 106 & 67\\
+ayah units & 675 & 309 & \texttt{omission\_mistake} & 47 & 25\\
+\quad of which clean & 492 & 223 & \texttt{insertion\_mistake} & 6 & 3\\
+opening-formula units & 22 & 32 & \texttt{substitution\_corrected} & 8 & 5\\
+transcript tokens & 7{,}662 & 3{,}185 & \texttt{omission\_corrected} & 7 & 2\\
+events & 290 & 179 & \texttt{repetition\_benign} & 29 & 18\\
+\quad mistake / corrected / benign & 159 / 15 / 116 & 95 / 7 / 77 & \texttt{spelling\_benign} & 55 & 11\\
+\quad with linked occurrences & 48 & 31 & \texttt{letters\_benign} & 2 & 4\\
+surahs / distinct ayahs & 31 / 500 & 38 / 277 & \texttt{isti3adha\_benign} & 17 & 28\\
+ & & & \texttt{basmala\_benign} & 13 & 16\\
+\bottomrule
+\end{tabular}
+\caption{The frozen corpus. Across both splits: 52 surahs, 697 distinct ayahs, a median of three ayahs per recording and at most 46. Labels with fewer than ten test events cannot be estimated reliably and are reported with their counts.}
+\label{tab:data}
+\end{table}
+
+\textbf{Release.} We release the annotated training split, the reference, the rubric, the teaching examples, the evaluator and the plain-diff baseline at \url{https://huggingface.co/datasets/nurlingo/quran-recitation-events}, under CC BY 4.0 with a condition against re-identification. The reference is distributed with a verbatim copy of the Tanzil text and its terms. Released records contain transcripts, annotations and notes only: no audio, account or recording identifiers, or timestamps. The application's privacy policy permits publication of anonymized data as an open dataset. Neither the answers nor the inputs of the test split are released. Submitted code is run on it once, in isolation, and aggregate scores are returned, which is how every result in this paper was obtained.
+
+\section{Scoring}\label{sec:eval}
+
+A solution receives one unit at a time: the transcript and reference tokens, the ayah id, and the unit's position in the recording. It returns a list of events \texttt{\{label, hyp\_span, ref\_span\}}.
+
+\textbf{Matching.} Predictions and annotated events are paired one-to-one within a recording, greedily by similarity. A pair is eligible only when \emph{both} spans overlap the annotation by intersection over union of at least 0.50; averaging the two sides would let an exact reference span carry a transcript span that points elsewhere. Empty spans match only empty anchors, exactly or within one token. A multi-location event, such as a repeat whose two occurrences are both linked, matches a prediction at any of its occurrences, once; a second prediction for the same event is a false positive. Predictions are validated for known labels, integer bounds and label-specific empty spans, and invalid predictions count as false positives.
+
+\textbf{Measures.} The primary measure is label-aware micro F1: a pair is a true positive only if the label also matches, and a mislabelled pair counts as one false positive and one false negative. We also report exact-span F1 (identical endpoints), macro F1 over labels, and localization F1, which runs the same matching with labels ignored. The gap between localization F1 and label-aware F1 is the part of the task that is naming rather than finding. Predicting nothing scores 0 and the annotation scores 1 on both splits. Sweeping the overlap threshold from 0.05 to 1.00 moves the plain diff's test F1 between 0.484 and 0.516; 0.50 was chosen to be explainable, not tuned. Building the evaluator taught one lesson worth passing on: a baseline adapter that mis-mapped word coordinates made a production component look unable to recognize repetitions, which it could. Interfaces between a system and an evaluator must be tested before a failure is attributed to the system.
+
+\section{Results}\label{sec:results}
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{1}{c}{train} & \multicolumn{4}{c}{test} & \\\cmidrule(lr){2-2}\cmidrule(lr){3-6}
+System & micro F1 & micro F1 & exact F1 & macro F1 & loc.\ F1 & gap\\\midrule
+Predict nothing & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 & --\\
+Plain diff & 0.545 & 0.491 & 0.484 & 0.179 & 0.755 & $-0.054$\\
+Hand-built production components & 0.536 & 0.483 & 0.422 & 0.221 & 0.722 & $-0.053$\\
+Agent from rubric + 20 examples (pilot) & 0.707 & 0.784 & 0.743 & 0.577 & 0.832 & $+0.077$\\\midrule
+Run 1: Opus 5, one pass ($\sim$7 min) & 0.776 & 0.862 & 0.851 & 0.688 & 0.879 & $+0.087$\\
+Run 2: Opus 5, 24 passes (30 min) & 0.946 & 0.916 & 0.893 & 0.905 & 0.927 & $-0.031$\\
+Run 3: Fable 5.1, 4 passes ($\sim$17 min)$^*$ & 0.959 & \textbf{0.945} & \textbf{0.928} & \textbf{0.912} & \textbf{0.950} & $-0.014$\\
+Run 4: Fable 5.1, 32 passes (30 min) & 0.995 & 0.905 & 0.878 & 0.855 & 0.916 & $-0.090$\\
+\bottomrule
+\end{tabular}
+\caption{Scores on the hidden test split (179 events), with the training score each run optimized. Gap is test minus train. $^*$Run 3 was cut short when the host slept and is reported with that status. The pilot detector was written before any of these annotations existed and never saw them; it was the application's detector until run 3 replaced it.}
+\label{tab:results}
+\end{table}
+
+\textbf{Baselines.} The plain diff aligns normalized tokens and calls every non-equal span a mistake. On the test split it locates 120 of 179 events but labels only 78 correctly: localization F1 0.755 against label-aware F1 0.491. It does well where the label is the obvious one, omissions (F1 0.96) and substitutions (0.79), and scores zero on the seven labels that are not mistakes, which together are 84 of the 179 test events. It also predicts 46 insertions against three, most of them opening formulas. The application's original components, written by hand to clean repetitions and openings before aligning, score 0.483 once adapted to the event format. The adapter is ours, so this measures the components rather than every behaviour of the application. They recognize some repetitions (F1 0.43) and nothing else beyond the two mistake labels a diff already finds.
+
+\textbf{An agent without annotations.} Before this corpus existed, the application replaced those components with a detector written by Claude Code (Fable 5.1) in a 20-minute run. That run had the rubric and twenty constructed examples, but no real annotated recordings. On our test split it scores 0.784, well above the hand-built components. Its failures are mostly in span placement. It also reports accepted spellings as mistakes, because it was built against a reference with hamza forms folded together.
+
+\textbf{Coding agents.} We gave Claude Code, running Opus 5 or Fable 5.1, a container holding the annotated training split, the rubric, twenty constructed teaching examples, the reference, the evaluator and a script scoring a candidate on training data. The task was to write \texttt{solution.py} within thirty minutes. After the first pass, a loop resumed the session with continuation prompts until the budget was spent. The container had no access to the test split; each final solution was frozen, hashed and run once in a separate container with no network, and its predictions were scored by the evaluator outside it. The four runs are every attempt made on this corpus, reported with their status: run 1 stopped after a single pass because the harness had no continuation loop yet, and run 3 lost half its budget to the host sleeping.
+
+Every agent run given the annotations beats every system without them (Table~\ref{tab:results}). The best, run 3, reaches 0.945 on the test split. Over the pilot detector, paired bootstrap over recordings gives a gain of $+0.159$ (95\% CI $+0.073$ to $+0.248$). The two differ in more than the annotations: run 3 also had longer, scored iteration. The annotations are what made that iteration possible, since without them there is nothing to score a candidate against. Its margins over run 2 ($+0.029$, CI $-0.030$ to $+0.093$) and run 4 ($+0.040$, CI $-0.005$ to $+0.084$) are not established; 179 events cannot separate them, and the runs do not rank the two models. Run 3's solution is 511 lines of standard-library Python with no case identifiers, ayah ids or transcript literals, runs in a median 0.3\,ms per ayah, and reads only the fields production supplies. It has been the application's detector since September 2026. Because it was chosen as the best of four on the test split, 0.945 is an optimistic estimate of its accuracy, and confirming it needs a fresh sample.
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}\toprule
+Label & test $n$ & diff & run 2 & run 3 & run 4\\\midrule
+\texttt{substitution\_mistake} & 67 & 0.79 & 0.88 & 0.92 & 0.89\\
+\texttt{isti3adha\_benign} & 28 & 0 & 1.00 & 1.00 & 1.00\\
+\texttt{omission\_mistake} & 25 & 0.96 & 0.94 & 0.96 & 0.81\\
+\texttt{repetition\_benign} & 18 & 0 & 0.84 & 0.97 & 1.00\\
+\texttt{basmala\_benign} & 16 & 0 & 1.00 & 1.00 & 1.00\\
+\texttt{spelling\_benign} & 11 & 0 & 0.91 & 1.00 & 0.91\\
+\texttt{substitution\_corrected} & 5 & 0 & 0.91 & 0.80 & 1.00\\
+\texttt{letters\_benign} & 4 & 0 & 1.00 & 1.00 & 0.86\\
+\texttt{insertion\_mistake} & 3 & 0.04 & 0.57 & 0.67 & 0.29\\
+\texttt{omission\_corrected} & 2 & 0 & 1.00 & 0.80 & 0.80\\
+\bottomrule
+\end{tabular}
+\caption{Per-label test F1. Below ten events, one event moves F1 by 0.1 to 0.3; the bottom four rows are coverage checks, not estimates.}
+\label{tab:perlabel}
+\end{table}
+
+\section{What the agents show about the task}\label{sec:agents}
+
+\textbf{The remaining errors are conventions.} The runs' failures on the test split fall into five families, shared in different proportions. (1)~\emph{Event granularity on long garbled passages}: when a reciter replaces the end of an ayah with another, the annotation records what the reciter did, one substitution over the replaced passage, while alignment-first solutions pair locally similar words into several small events. This is the largest source for runs 2 and 3; eleven of run 3's nineteen failure rows come from three such recordings. (2)~\emph{Kind of self-correction}: repetition against corrected substitution, decided within a few tokens of a restart. (3)~\emph{An extra word}: when a reciter says two words where the reference has one, the annotation sometimes records one substitution covering both, and the solutions call the extra word an insertion. (4)~\emph{Input robustness}: letter names with attached punctuation from the recognizer defeat exact matching. (5)~\emph{Fitted rules}, in run 4 only. Families 1 to 3 are exactly the places where Section~\ref{sec:scheme} had to stipulate. The solutions do not miss the differences; they draw the boundary somewhere the rubric does not. Better rubric text and more examples of these three conventions are therefore worth more than more data of the common kinds.
+
+\textbf{The development loop overfits once training stops teaching.} The continuation prompt in these runs told the agent to keep a change only if training F1 rose and not to stop early. Run 4 followed it for 32 passes, drove training F1 to 0.995 with no in-unit discrepancy left, and scored 0.905 on test; run 3, the same model on the same task, was cut off after four passes at 0.959 on training and scored 0.945. The transcript shows how the difference arose. Several of run 4's kept changes were fitted to one or two recordings, which the agent sometimes said outright, such as a forward window of two words chosen because ``every accepted restored-omission case in the data jumps at most two.'' Each was a defensible reading of the data, and none is a literal an audit could catch. Together they encode the training set's particular cases, and the clearest symptom is \texttt{omission\_mistake} over-predicted on test, 34 for 25. From pass 13 on, run 4 spent eighteen passes on rules for patterns absent from training, all reverted because they could not raise the training score. Some, such as a longer form of the opening formula, would plausibly help on unseen recordings. The keep rule could not see that. Across runs, the train--test gap tracks how hard training was pushed: $-0.014$ at four passes, $-0.031$ at 24, $-0.090$ once training reached 0.995.
+
+Two runs of one model are not a learning curve, and run 3 stopped by accident rather than by design. The pattern, gains early and fitting late, is consistent with what loop-based agent research expects from a fixed proxy~\citep{manheim2018goodhart}. It suggests protocol changes. For further runs, the task now states that the score is on unseen recordings, and a plateau rule stops a run after ten scored versions without a new best. We also propose holding 20 of the 100 training recordings out of the workspace and keeping a change only if it does not make them worse, so that a rule fitted to one visible recording has to survive recordings the agent has not read.
+
+\textbf{What is encoded.} All solutions contain word lists, such as muqatta'at letter names, opening formulas and words whose Uthmani spelling elides a final letter. For run 3 we checked where these come from: of its 26 listed words, three occur anywhere in the training data and none in the test split. They are knowledge of Quranic orthography the agent brought, which is what the rubric permits.
+
+\section{Discussion: the specification is the contribution}\label{sec:discussion}
+
+The application's detector has had three authors. People who know the domain wrote the first by hand, and it scores no better than a diff. A coding agent with a written rubric and twenty constructed examples wrote the second, and it scores 0.784. The same kind of agent wrote the third, with 290 annotated events and an evaluator as well, and it scores 0.945. None of these steps needed a better understanding of recitation. Each needed a more complete specification: first a written account of what counts as a mistake, then that account applied to real recordings, together with a program that says how close a candidate is. With those, writing the algorithm became a search the agent could run. Without them there was nothing to search toward.
+
+We think this generalizes, with a scope worth stating. For a task whose inputs and outputs are text or structured data, and whose correctness a program can check against annotations, the hard part is increasingly the specification rather than the solution. Once a task is specified by annotated data and an executable evaluator, current agents can build a strong solution quickly, and the agent's remaining errors point back at the specification: at the conventions it stipulates (Section~\ref{sec:agents}) and at the proxy it optimizes. One task cannot establish this as a law. It is the working assumption under which we built this benchmark, and our results are consistent with it. Two consequences follow.
+
+\textbf{Datasets gain value.} If code is cheap to produce against a good specification, the annotated dataset and its evaluator are the scarce, durable part of the work. They outlive any one solution, they can be pointed at the next model and the next agent, and their quality bounds what any of them can reach. The investment that mattered here was not the agent run; it was the adjudication that turned ``repeat'', ``repair'' and ``accepted spelling'' into labels with boundaries.
+
+\textbf{A common format multiplies that value.} Existing recitation datasets each label correctness in their own scheme, at the level of a recording, a word or a phone, and none of them can be scored by another's evaluator. A dataset that an agent can be pointed at without a human writing glue code needs four things: typed events whose labels separate what happened from what it means; locations as half-open spans into the original tokens, with linked occurrences for repeated attempts; an explicit \texttt{clean} for reviewed units, distinct from unreviewed ones; and an executable evaluator shipped with the data, together with its matching rule. We release our data in this form and propose it for recitation checking. Different datasets will need different labels; they can still share the format, the matching rule and the evaluator, so that a solution, or the agent that writes it, can move between them.
+
+\section{Limitations and planned work}\label{sec:limits}
+
+\textbf{One annotator.} A single reviewer approved every recording, so we report no inter-annotator agreement and cannot separate the rubric from one reading of it. The written notes make every decision auditable, but they do not substitute for a second annotator. We plan to have a second annotator label 30 test recordings independently, from the rubric alone, and to report agreement per label, starting with the three conventions in Section~\ref{sec:agents}, where we expect readers to diverge most.
+
+\textbf{Few runs.} The agent results are four runs over two models, two of them interrupted or truncated, and the test split has been read five times: once per run and once for the pilot detector. Scoring the fixed baselines selects nothing. They show that the benchmark admits strong solutions and how a loop overfits; they do not rank models. A planned comparison fixes models, budget, repeats and the selection rule in advance, saves every solution version a run produces, and scores all of them on the test split once after the run is frozen, so that the train and test curves across passes can be compared within a single run rather than inferred from two.
+
+\textbf{The data.} The corpus is purposive and small, comes from one application and one recognizer, and is dominated by a few speakers: one account contributes 131 of the 200 recordings, and every account with several recordings appears in both splits. Test scores therefore measure generalization to new recordings, mostly of familiar voices, not to new reciters. Most transcripts in both splits were published earlier, with their ayah assignments but without these annotations, in a release for an ayah-detection task~\citep{askarbekuly2026autoresearch}. Under an incompatible older scheme, that release carries machine labels for 20 recordings. The annotations themselves are new, but a model trained on public data may have seen the inputs. The task is transcript-only: vowel and tajweed errors are invisible to it, and so is any error the recognizer silently corrects. Detection and segmentation of ayahs are given, not scored.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
