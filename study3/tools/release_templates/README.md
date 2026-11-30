@@ -18,6 +18,8 @@ configs:
   data_files:
   - split: train
     path: data/train.jsonl
+- config_name: audio
+  data_dir: audio
 ---
 
 # What Counts as a Mistake? Quran recitation transcript events
@@ -45,6 +47,7 @@ A reviewed unit with no event is clean. The full rubric is `ANNOTATION-GUIDE.md`
 | `evaluate.py` | evaluator v2.3 (label-aware event F1; standard library only) |
 | `predict.py` | runs a solution over a split |
 | `baselines/plain_diff.py` | the plain-diff baseline |
+| `audio/` | original audio for 87 of the 100 train recordings (FLAC, 16 kHz mono, 170 min), with `metadata.jsonl` linking each file to its `case_id` and reciter (`R1`, `R2`) |
 
 The 100-recording **test split is not released**, neither answers nor inputs, so that it
 stays a test. To be scored on it, submit a self-contained `solution.py` (standard
@@ -86,7 +89,11 @@ Plain diff: train micro F1 0.545, test 0.491.
 ## Provenance and licence
 
 Transcripts are stored ASR output with vowel marks removed. Learner identities,
-recording ids, timestamps and audio are not included. Annotations were drafted with
+recording ids and timestamps are not included. Audio is included only for the two
+reciters who agreed to its publication (R1: 78 recordings, R2: 9), both authors of
+the accompanying work; it is the recording as stored, losslessly converted to FLAC
+with file metadata removed. Audio of the other train recordings and of the test
+split is not released. Annotations were drafted with
 an LLM assistant and every recording was reviewed and approved by one human annotator.
 
 The reference text is the Tanzil Quran Text (Simple Clean, Version 1.1),

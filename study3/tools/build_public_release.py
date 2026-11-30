@@ -4,7 +4,7 @@ reference, rubric, teaching examples, evaluator and a baseline.
 
     python3 -I study3/tools/build_public_release.py \
         --frozen <private frozen snapshot dir> \
-        --out <fresh output dir>
+        --out <fresh output dir> [--audio <dir of case_id.flac + reciters.json>]
 
 Test answers and test inputs are not written: the test split is scored on
 submitted code (see the generated README). Fields are allowlisted, so a new
@@ -95,6 +95,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--frozen", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--audio", type=Path, help="dir of <case_id>.flac + reciters.json {case_id: R1|R2}; "
+                    "train recordings of reciters who agreed to publication only")
     a = ap.parse_args()
     if a.out.exists():
         ap.error("--out must not exist")
@@ -128,6 +130,18 @@ def main() -> int:
     shutil.copy(HERE / "tools/release_templates/README.md", out / "README.md")
     shutil.copy(HERE / "tools/release_templates/predict.py", out / "predict.py")
 
+    if a.audio:
+        reciters = json.loads((a.audio / "reciters.json").read_text())
+        train_ids = {r["case_id"] for r in rows}
+        if not set(reciters) <= train_ids:
+            raise SystemExit("audio for a case outside the train split")
+        (out / "audio").mkdir()
+        meta = []
+        for case, who in sorted(reciters.items()):
+            shutil.copy(a.audio / f"{case}.flac", out / "audio" / f"{case}.flac")
+            meta.append({"file_name": f"{case}.flac", "case_id": case, "reciter": who})
+        (out / "audio/metadata.jsonl").write_text("".join(json.dumps(m) + "\n" for m in meta))
+
     for path in out.rglob("*"):
         if path.is_file() and path.suffix in {".jsonl", ".json", ".md", ".py"} and path.name not in {"quran-reference.json", "tanzil-quran-simple-clean.txt"}:
             text = path.read_text()
@@ -139,7 +153,8 @@ def main() -> int:
             for p in sorted(out.rglob("*")) if p.is_file()]
     (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
     events = sum(len(r["events"]) for r in rows)
-    print(f"wrote {out}: {len(rows)} recordings, {sum(len(r['units']) for r in rows)} units, {events} events")
+    print(f"wrote {out}: {len(rows)} recordings, {sum(len(r['units']) for r in rows)} units, {events} events"
+          + (f", {len(reciters)} audio files" if a.audio else ""))
     return 0
 
 
