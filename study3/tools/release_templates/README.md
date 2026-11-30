@@ -54,6 +54,23 @@ stays a test. To be scored on it, submit a self-contained `solution.py` (standar
 library only, no network); it is run once, in isolation, and aggregate scores are
 returned. Contact via the repository's discussion page.
 
+## Audio
+
+`audio/` holds the original recordings for 87 of the 100 train recordings, losslessly
+converted to FLAC. Load them with `load_dataset("nurlingo/quran-recitation-events", "audio")`
+and join on `case_id`. Only part of the audio is released, for two reasons:
+
+- **Consent.** The recordings come from learners using an application. Its privacy
+  policy allows publishing anonymized data, and a transcript stripped of identifiers
+  is that; a voice is not anonymous. Audio is therefore released only for reciters who
+  agreed to it individually: two, both authors of the accompanying work (`R1`, 78
+  recordings; `R2`, 9).
+- **The test split stays a test.** These two reciters also have 75 recordings in the
+  test split. Their audio is withheld like every other test input, because anyone
+  could transcribe it and recover the hidden test transcripts.
+
+The audio covers two speakers, so it is not a sample of learners in general.
+
 ## Record format
 
 Each line is one recording: `case_id`, `summary`, `transcript`, `units`, `events`.
