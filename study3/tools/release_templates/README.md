@@ -17,11 +17,15 @@ configs:
 - config_name: default
   data_files:
   - split: train
-    path: data/train.jsonl
+    path: data/train.parquet
   - split: test
-    path: data/test.jsonl
+    path: data/test.parquet
 - config_name: audio
-  data_dir: audio
+  data_files:
+  - split: train
+    path: audio/train.parquet
+  - split: test
+    path: audio/test.parquet
 ---
 
 # What Counts as a Mistake? Quran recitation transcript events
@@ -50,7 +54,8 @@ A reviewed unit with no event is clean. The full rubric is `ANNOTATION-GUIDE.md`
 | `evaluate.py` | evaluator v2.3 (label-aware event F1; standard library only) |
 | `predict.py` | runs a solution over a split |
 | `baselines/plain_diff.py` | the plain-diff baseline |
-| `audio/` | original audio for 162 of the 200 recordings (FLAC, 16 kHz mono, 236 min), with `metadata.jsonl` linking each file to its `case_id` and reciter (`R1`, `R2`) |
+| `data/{train,test}.parquet` | the same records, for `load_dataset` and the viewer |
+| `audio/{train,test}.parquet` | original audio for 162 of the 200 recordings (FLAC bytes, 16 kHz mono, 236 min) with `case_id` and reciter (`R1`, `R2`) |
 
 ## Splits
 
@@ -69,8 +74,9 @@ recordings of mostly familiar voices, not new reciters.
 ## Audio
 
 `audio/` holds the original recordings for 162 of the 200 recordings (both splits),
-losslessly converted to FLAC. Load them with
-`load_dataset("nurlingo/quran-recitation-events", "audio")` and join on `case_id`.
+losslessly converted to FLAC and stored in Parquet. Load them with
+`load_dataset("nurlingo/quran-recitation-events", "audio")` and join on `case_id`;
+`ds.cast_column("audio", Audio(decode=False))` gives the FLAC bytes unchanged.
 
 Only part of the audio is released, because of consent. The recordings come from
 learners using an application. Its privacy policy allows publishing anonymized data,

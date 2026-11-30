@@ -148,15 +148,19 @@ def main() -> int:
         reciters = {public_id(k): v for k, v in json.loads((a.audio / "reciters.json").read_text()).items()}
         if not set(reciters) <= {r["case_id"] for r in rows + test_rows}:
             raise SystemExit("audio for a case outside the release")
-        (out / "audio").mkdir()
-        meta = []
+        # Hugging Face audiofolder layout: one directory per split, each with its metadata.jsonl.
+        split_of = {r["case_id"]: r["split"] for r in rows + test_rows}
+        meta = {"train": [], "test": []}
         for case, who in sorted(reciters.items()):
             src = a.audio / f"{case}.flac"
             if not src.exists():  # audio dir may still use internal test ids
                 src = a.audio / f"{case.replace('test-', 'r')}.flac"
-            shutil.copy(src, out / "audio" / f"{case}.flac")
-            meta.append({"file_name": f"{case}.flac", "case_id": case, "reciter": who})
-        (out / "audio/metadata.jsonl").write_text("".join(json.dumps(m) + "\n" for m in meta))
+            dest = out / "audio" / split_of[case]
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, dest / f"{case}.flac")
+            meta[split_of[case]].append({"file_name": f"{case}.flac", "case_id": case, "reciter": who})
+        for sp, m in meta.items():
+            (out / "audio" / sp / "metadata.jsonl").write_text("".join(json.dumps(x) + "\n" for x in m))
 
     for path in out.rglob("*"):
         if path.is_file() and path.suffix in {".jsonl", ".json", ".md", ".py"} and path.name not in {"quran-reference.json", "tanzil-quran-simple-clean.txt"}:
