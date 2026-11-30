@@ -18,6 +18,8 @@ configs:
   data_files:
   - split: train
     path: data/train.jsonl
+  - split: test
+    path: data/test.jsonl
 - config_name: audio
   data_dir: audio
 ---
@@ -41,39 +43,46 @@ A reviewed unit with no event is clean. The full rubric is `ANNOTATION-GUIDE.md`
 | file | |
 |---|---|
 | `data/train.jsonl` | 100 annotated recordings: 697 units (675 ayahs, 22 opening formulas), 290 events |
+| `data/test.jsonl` | 100 annotated recordings: 341 units (309 ayahs, 32 opening formulas), 179 events |
 | `data/quran-reference.json` | 6,236 ayahs, vowel marks removed, hamza/madda/alif maqsura kept |
 | `data/teaching-examples.json` | 20 constructed examples with answers |
 | `ANNOTATION-GUIDE.md` | the rubric |
 | `evaluate.py` | evaluator v2.3 (label-aware event F1; standard library only) |
 | `predict.py` | runs a solution over a split |
 | `baselines/plain_diff.py` | the plain-diff baseline |
-| `audio/` | original audio for 87 of the 100 train recordings (FLAC, 16 kHz mono, 170 min), with `metadata.jsonl` linking each file to its `case_id` and reciter (`R1`, `R2`) |
+| `audio/` | original audio for 162 of the 200 recordings (FLAC, 16 kHz mono, 236 min), with `metadata.jsonl` linking each file to its `case_id` and reciter (`R1`, `R2`) |
 
-The 100-recording **test split is not released**, neither answers nor inputs, so that it
-stays a test. To be scored on it, submit a self-contained `solution.py` (standard
-library only, no network); it is run once, in isolation, and aggregate scores are
-returned. Contact via the repository's discussion page.
+## Splits
+
+All 200 recordings are released, with their split in the `split` field. The test
+split was held out during every experiment in the accompanying paper: no development
+environment contained it, and it was read only by the evaluator after a solution was
+frozen. It was released afterwards. Use it as you like, including resplitting; to
+compare with the paper's numbers, train on `train` and report on `test`. Results on
+`test` published from now on are not protected from contamination.
+
+No recording and no event-bearing ayah transcript occurs in both splits. The 200
+recordings come from twelve learner accounts, and the splits do not separate them:
+one account contributes 131 recordings. A test score therefore measures new
+recordings of mostly familiar voices, not new reciters.
 
 ## Audio
 
-`audio/` holds the original recordings for 87 of the 100 train recordings, losslessly
-converted to FLAC. Load them with `load_dataset("nurlingo/quran-recitation-events", "audio")`
-and join on `case_id`. Only part of the audio is released, for two reasons:
+`audio/` holds the original recordings for 162 of the 200 recordings (both splits),
+losslessly converted to FLAC. Load them with
+`load_dataset("nurlingo/quran-recitation-events", "audio")` and join on `case_id`.
 
-- **Consent.** The recordings come from learners using an application. Its privacy
-  policy allows publishing anonymized data, and a transcript stripped of identifiers
-  is that; a voice is not anonymous. Audio is therefore released only for reciters who
-  agreed to it individually: two, both authors of the accompanying work (`R1`, 78
-  recordings; `R2`, 9).
-- **The test split stays a test.** These two reciters also have 75 recordings in the
-  test split. Their audio is withheld like every other test input, because anyone
-  could transcribe it and recover the hidden test transcripts.
-
-The audio covers two speakers, so it is not a sample of learners in general.
+Only part of the audio is released, because of consent. The recordings come from
+learners using an application. Its privacy policy allows publishing anonymized data,
+and a transcript stripped of identifiers is that; a voice is not anonymous. Audio is
+therefore released only for reciters who agreed to it individually: two, both
+authors of the accompanying work (`R1`, 131 recordings; `R2`, 31). The other ten
+accounts' 38 recordings have transcripts and annotations but no audio. The audio
+covers two speakers, so it is not a sample of learners in general.
 
 ## Record format
 
-Each line is one recording: `case_id`, `summary`, `transcript`, `units`, `events`.
+Each line is one recording: `case_id`, `split`, `summary`, `transcript`, `units`, `events`.
 A unit has `chunk_idx` (`-1` for an opening formula), `ayah_id`, `transcript`,
 `transcript_tokens`, `reference_text`, `reference_tokens`, `event_ids`, `summary`.
 An event has `label`, `hyp_locations` (every place it occurs: chunk and half-open
@@ -86,6 +95,8 @@ repaired attempt lists every occurrence. Empty spans anchor omissions and insert
 ```sh
 python3 predict.py --solution baselines/plain_diff.py --corpus data/train.jsonl --out preds.json
 python3 evaluate.py --corpus data/train.jsonl --pred preds.json
+python3 predict.py --solution baselines/plain_diff.py --corpus data/test.jsonl --out preds-test.json
+python3 evaluate.py --corpus data/test.jsonl --pred preds-test.json
 ```
 
 Plain diff: train micro F1 0.545, test 0.491.
@@ -107,10 +118,9 @@ Plain diff: train micro F1 0.545, test 0.491.
 
 Transcripts are stored ASR output with vowel marks removed. Learner identities,
 recording ids and timestamps are not included. Audio is included only for the two
-reciters who agreed to its publication (R1: 78 recordings, R2: 9), both authors of
+reciters who agreed to its publication (R1: 131 recordings, R2: 31), both authors of
 the accompanying work; it is the recording as stored, losslessly converted to FLAC
-with file metadata removed. Audio of the other train recordings and of the test
-split is not released. Annotations were drafted with
+with file metadata removed. Audio of the other recordings is not released. Annotations were drafted with
 an LLM assistant and every recording was reviewed and approved by one human annotator.
 
 The reference text is the Tanzil Quran Text (Simple Clean, Version 1.1),

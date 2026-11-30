@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build the public release of granular-100x100-v1.0: the annotated TRAIN split,
+"""Build the public release of granular-100x100-v1.0: both annotated splits,
 reference, rubric, teaching examples, evaluator and a baseline.
 
     python3 -I study3/tools/build_public_release.py \
         --frozen <private frozen snapshot dir> \
         --out <fresh output dir> [--audio <dir of case_id.flac + reciters.json>]
 
-Test answers and test inputs are not written: the test split is scored on
-submitted code (see the generated README). Fields are allowlisted, so a new
-private field in the source never leaks. Aborts if a test case id, a recording
-UUID, a long digit run (account ids) or an absolute path appears in the output.
+The test split was held out during every experiment and is released after them
+(2026-11-30). Internal test ids rNNN become test-NNN (same number). Fields are
+allowlisted, so a new private field in the source never leaks. Aborts if an
+internal id, a recording UUID, a long digit run (account ids), an absolute path
+or internal review wording appears in the output.
 """
 from __future__ import annotations
 
@@ -44,6 +45,10 @@ STALE = [
     (re.compile(r"; titles\.clean renders the latter الن\."), "; a hamza-folded text renders the latter الن."),
     # Auto-generated summaries written before review; the approved events settle each point.
     (re.compile(r" in this draft"), ""),
+    (re.compile(r"^User adjudication: t"), "T"),
+    (re.compile(r"New benign representation label for user review; unlike"), "Unlike"),
+    (re.compile(r", rendered انا in titles\.clean\."), ", rendered انا in a hamza-folded text."),
+    (re.compile(r"Same 2:221 ending intrusion as new-002 but"), "Same 2:221 ending intrusion as in another recording, but"),
     (re.compile(r"; new example, draft\."), "; new example."),
     (re.compile(r"; current draft respects the supplied two-ayah split\."), "; the annotation keeps the supplied two-ayah split."),
     (re.compile(r"Keep as a reviewable spelling draft, not an unrestricted character-normalization rule\."),
@@ -65,7 +70,12 @@ def clean(text: str) -> str:
     return re.sub(r"\.\.$", ".", text).strip()
 
 
-def release_record(rec: dict) -> dict:
+def public_id(text: str) -> str:
+    return re.sub(r"\br(\d{3})\b", r"test-\1", text)
+
+
+def release_record(rec: dict, split: str) -> dict:
+    rec = json.loads(public_id(json.dumps(rec, ensure_ascii=False)))  # notes may cite test cases
     units = [{k: u[k] for k in ("chunk_idx", "ayah_id", "transcript", "transcript_tokens",
                                 "reference_text", "reference_tokens", "event_ids")}
              | {"summary": clean(u.get("summary") or "")} for u in rec["units"]]
@@ -81,14 +91,15 @@ def release_record(rec: dict) -> dict:
                           "words": ref.get("words", "")},
             "note": clean(e.get("note") or ""),
         })
-    return {"case_id": rec["case_id"], "summary": clean(rec.get("summary") or ""),
+    return {"case_id": rec["case_id"], "split": split, "summary": clean(rec.get("summary") or ""),
             "transcript": rec["transcript"], "units": units, "events": events}
 
 
-FORBIDDEN = [re.compile(p) for p in (r"\btest-\d{3}\b", r"\bgold-?\d", r"[0-9a-f]{8}-[0-9a-f]{4}-",
+FORBIDDEN = [re.compile(p) for p in (r"\br\d{3}\b", r"\bgold-?\d", r"[0-9a-f]{8}-[0-9a-f]{4}-",
                                      r"\d{7,}", r"/Users/", r"/home/", r"\bowner\b",
                                      r"\badjudicat", r"quran\.json", r"titles\.", r"\blegacy\b", r"study3",
-                                     r"needs (?:review|confirmation)", r"\bdraft\b")]
+                                     r"needs (?:review|confirmation)", r"\bdraft\b",
+                                     r"\bnew-\d{3}\b")]
 
 
 def main() -> int:
@@ -96,22 +107,25 @@ def main() -> int:
     ap.add_argument("--frozen", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--audio", type=Path, help="dir of <case_id>.flac + reciters.json {case_id: R1|R2}; "
-                    "train recordings of reciters who agreed to publication only")
+                    "recordings of reciters who agreed to publication only")
     a = ap.parse_args()
     if a.out.exists():
         ap.error("--out must not exist")
     train = [json.loads(l) for l in (a.frozen / "split-train.jsonl").read_text().splitlines() if l.strip()]
-    test_ids = {json.loads(l)["case_id"] for l in (a.frozen / "split-gold.jsonl").read_text().splitlines() if l.strip()}
-    if len(train) != 100 or any(r.get("review_status") != "approved" for r in train):
-        raise SystemExit("expected 100 approved train records")
-    if test_ids & {r["case_id"] for r in train}:
+    test = [json.loads(l) for l in (a.frozen / "split-gold.jsonl").read_text().splitlines() if l.strip()]
+    for name, recs in (("train", train), ("test", test)):
+        if len(recs) != 100 or any(r.get("review_status") != "approved" for r in recs):
+            raise SystemExit(f"expected 100 approved {name} records")
+    if {r["case_id"] for r in test} & {r["case_id"] for r in train}:
         raise SystemExit("train/test case ids overlap")
 
     out = a.out
     (out / "data").mkdir(parents=True)
     (out / "baselines").mkdir()
-    rows = [release_record(r) for r in train]
+    rows = [release_record(r, "train") for r in train]
+    test_rows = [release_record(r, "test") for r in test]
     (out / "data/train.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    (out / "data/test.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in test_rows))
     shutil.copy(HERE / "quran-reference.json", out / "data/quran-reference.json")
     teach = json.loads((HERE / "calibration/teaching-current.json").read_text())
     teach["status"] = "constructed teaching examples"
@@ -131,14 +145,16 @@ def main() -> int:
     shutil.copy(HERE / "tools/release_templates/predict.py", out / "predict.py")
 
     if a.audio:
-        reciters = json.loads((a.audio / "reciters.json").read_text())
-        train_ids = {r["case_id"] for r in rows}
-        if not set(reciters) <= train_ids:
-            raise SystemExit("audio for a case outside the train split")
+        reciters = {public_id(k): v for k, v in json.loads((a.audio / "reciters.json").read_text()).items()}
+        if not set(reciters) <= {r["case_id"] for r in rows + test_rows}:
+            raise SystemExit("audio for a case outside the release")
         (out / "audio").mkdir()
         meta = []
         for case, who in sorted(reciters.items()):
-            shutil.copy(a.audio / f"{case}.flac", out / "audio" / f"{case}.flac")
+            src = a.audio / f"{case}.flac"
+            if not src.exists():  # audio dir may still use internal test ids
+                src = a.audio / f"{case.replace('test-', 'r')}.flac"
+            shutil.copy(src, out / "audio" / f"{case}.flac")
             meta.append({"file_name": f"{case}.flac", "case_id": case, "reciter": who})
         (out / "audio/metadata.jsonl").write_text("".join(json.dumps(m) + "\n" for m in meta))
 
@@ -147,13 +163,14 @@ def main() -> int:
             text = path.read_text()
             for pat in FORBIDDEN:
                 m = pat.search(text)
-                if m and not (path.name == "evaluate.py" and pat.pattern == r"\btest-\d{3}\b"):
+                if m:
                     raise SystemExit(f"forbidden pattern {pat.pattern!r} in {path.relative_to(out)}: {m.group(0)!r}")
     sums = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(out)}"
             for p in sorted(out.rglob("*")) if p.is_file()]
     (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
-    events = sum(len(r["events"]) for r in rows)
-    print(f"wrote {out}: {len(rows)} recordings, {sum(len(r['units']) for r in rows)} units, {events} events"
+    allr = rows + test_rows
+    print(f"wrote {out}: {len(rows)}+{len(test_rows)} recordings, {sum(len(r['units']) for r in allr)} units, "
+          f"{sum(len(r['events']) for r in allr)} events"
           + (f", {len(reciters)} audio files" if a.audio else ""))
     return 0
 

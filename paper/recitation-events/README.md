@@ -28,7 +28,8 @@ components 0.483 → pilot agent detector (rubric + 20 constructed examples, dep
 2026-09-10) 0.784 → run 3 (annotated train split, deployed 2026-09-17) 0.945.
 
 Public release: https://huggingface.co/datasets/nurlingo/quran-recitation-events
-(v1 uploaded 2026-11-29 from the bundle below). Build: `python3 -I study3/tools/build_public_release.py --frozen <snapshot>
+(v1 train only, 2026-11-29; v2 with the test split and the audio of the two consenting
+reciters, 2026-11-30, after all experiments). Build: `python3 -I study3/tools/build_public_release.py --frozen <snapshot>
 --out <dir>` builds the train-only bundle. The public annotation guide is
 `study3/tools/release_templates/ANNOTATION-GUIDE.md` (same rules as the internal
 working guide, without process history). The reference is Tanzil simple-clean,
