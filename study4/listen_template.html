@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which transcript is right? Listening queue</title>
+<style>
+  :root { --bg:#f7f6f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da;
+          --oa:#8a4b0f; --tl:#0f5c8a; --ok:#2e7d32; --warn:#b26a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --card:#1f1f1d; --ink:#ecebe6; --muted:#9d9b94; --line:#33322e;
+            --oa:#e0a060; --tl:#6fb3e0; --ok:#7cc47f; --warn:#e0a040; } }
+  * { box-sizing:border-box }
+  body { margin:0; font:15px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink) }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line);
+           padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap }
+  header h1 { font-size:16px; margin:0 }
+  .bar { flex:1; min-width:160px; height:6px; background:var(--line); border-radius:3px; overflow:hidden }
+  .bar i { display:block; height:100%; background:var(--ok); width:0 }
+  select, button { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px;
+                   background:var(--card); color:var(--ink); cursor:pointer }
+  main { max-width:900px; margin:0 auto; padding:20px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px }
+  .meta { color:var(--muted); font-size:13px; display:flex; gap:14px; flex-wrap:wrap }
+  .tag { font-weight:600 }
+  .tag.openai_problem { color:var(--oa) } .tag.tilawa_problem { color:var(--tl) } .tag.extra { color:var(--warn) }
+  audio { width:100%; margin:14px 0 }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:4px 14px; margin:8px 0; align-items:baseline }
+  .row b { color:var(--muted); font-weight:500; font-size:13px }
+  .ar { font-family:"Geeza Pro","Noto Naskh Arabic","Amiri",serif; font-size:22px; direction:rtl; text-align:right }
+  .src-openai { color:var(--oa) } .src-tilawa { color:var(--tl) }
+  .small { font-size:12.5px; color:var(--muted) }
+  ul.gold { margin:0; padding:0 18px 0 0; direction:rtl; text-align:right; font-size:15px }
+  .verdicts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:16px }
+  .verdicts button { padding:10px 6px; text-align:center }
+  .verdicts button kbd { color:var(--muted); font-size:12px; margin-left:4px }
+  .verdicts button.on { outline:2px solid var(--ok); border-color:var(--ok) }
+  textarea { width:100%; margin-top:10px; font:inherit; padding:8px; border:1px solid var(--line);
+             border-radius:6px; background:var(--card); color:var(--ink); min-height:44px }
+  nav { display:flex; justify-content:space-between; margin-top:14px }
+  .help { color:var(--muted); font-size:13px; margin:14px 2px }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which transcript is right?</h1>
+  <select id="filter">
+    <option value="all">All items</option>
+    <option value="openai_problem">OpenAI shows a mistake, Tilawa doesn't</option>
+    <option value="tilawa_problem">Tilawa shows a mistake, OpenAI doesn't</option>
+    <option value="extra">Extra material in one only</option>
+    <option value="todo">Not judged yet</option>
+  </select>
+  <div class="bar"><i id="progress"></i></div>
+  <span id="count" class="small"></span>
+  <button id="export">Export verdicts</button>
+</header>
+<main>
+  <p class="help">Listen to the clip, then say which transcript matches what was <em>said</em>.
+    Keys: <b>space</b> play/pause, <b>1</b> OpenAI right, <b>2</b> Tilawa right, <b>3</b> both wrong,
+    <b>4</b> can't tell, <b>←/→</b> previous/next. Verdicts are saved in this browser; export them when done.</p>
+  <div class="card" id="card"></div>
+  <nav><button id="prev">← Previous</button><button id="next">Next →</button></nav>
+</main>
+<script>
+const ITEMS = /*ITEMS*/[];
+const KEY = "study4-verdicts";
+const verdicts = JSON.parse(localStorage.getItem(KEY) || "{}");
+const LABEL = { openai_problem: "OpenAI shows a mistake, Tilawa heard the reference",
+                tilawa_problem: "Tilawa shows a mistake, OpenAI matches the reference",
+                extra: "Extra material in one transcript only" };
+const CHOICES = [["openai", "OpenAI right"], ["tilawa", "Tilawa right"], ["neither", "Both wrong"], ["unclear", "Can't tell"]];
+let view = ITEMS, pos = 0;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function save() { localStorage.setItem(KEY, JSON.stringify(verdicts)); progress(); }
+function progress() {
+  const done = ITEMS.filter((i) => verdicts[i.id]?.v).length;
+  $("progress").style.width = (100 * done / ITEMS.length) + "%";
+  $("count").textContent = `${done} / ${ITEMS.length} judged · item ${view.length ? pos + 1 : 0} of ${view.length}`;
+}
+function render() {
+  const it = view[pos];
+  if (!it) { $("card").innerHTML = "<p>Nothing here.</p>"; progress(); return; }
+  const v = verdicts[it.id] || {};
+  $("card").innerHTML = `
+    <div class="meta"><span class="tag ${it.dir}">${LABEL[it.dir]}</span>
+      <span>#${it.id}</span><span>${esc(it.case)}</span><span>${esc(it.span)}</span>
+      <span>${it.n_words} word${it.n_words > 1 ? "s" : ""}</span><span>${esc(it.time)}</span></div>
+    <audio id="audio" controls preload="auto" src="${esc(it.clip)}"></audio>
+    <div class="row"><b>Reference</b><div class="ar">${esc(it.reference)}</div></div>
+    <div class="row"><b class="src-openai">OpenAI</b><div class="ar src-openai">${esc(it.openai)}</div></div>
+    <div class="row"><b class="src-tilawa">Tilawa</b><div><div class="ar src-tilawa">${esc(it.tilawa)}</div>
+      <div class="small">phonemes: ${esc(it.tilawa_phon)}${it.tilawa_extra.length ? " · extra heard: " + esc(it.tilawa_extra.join(" / ")) : ""}</div></div></div>
+    <div class="row"><b>Gold labels</b><div>${it.gold.length ? `<ul class="gold">${it.gold.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : '<span class="small">none in these ayahs</span>'}</div></div>
+    <div class="small">${esc(it.status)}</div>
+    <div class="verdicts">${CHOICES.map(([k, t], n) =>
+      `<button data-v="${k}" class="${v.v === k ? "on" : ""}">${t}<kbd>${n + 1}</kbd></button>`).join("")}</div>
+    <textarea id="note" placeholder="Note (optional): what was actually said">${esc(v.note || "")}</textarea>`;
+  document.querySelectorAll(".verdicts button").forEach((b) => b.onclick = () => judge(b.dataset.v));
+  $("note").oninput = (e) => { verdicts[it.id] = { ...(verdicts[it.id] || {}), note: e.target.value }; save(); };
+  progress();
+}
+function judge(v) {
+  const it = view[pos];
+  verdicts[it.id] = { ...(verdicts[it.id] || {}), v, case: it.case, span: it.span, dir: it.dir };
+  save();
+  if (pos < view.length - 1) { pos++; render(); setTimeout(() => $("audio")?.play(), 50); } else render();
+}
+function applyFilter() {
+  const f = $("filter").value;
+  view = ITEMS.filter((i) => f === "all" || (f === "todo" ? !verdicts[i.id]?.v : i.dir === f));
+  pos = 0; render();
+}
+$("filter").onchange = applyFilter;
+$("prev").onclick = () => { if (pos > 0) { pos--; render(); } };
+$("next").onclick = () => { if (pos < view.length - 1) { pos++; render(); } };
+$("export").onclick = () => {
+  const blob = new Blob([JSON.stringify(verdicts, null, 1)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "study4-verdicts.json" });
+  a.click();
+};
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const a = $("audio");
+  if (e.key === " ") { e.preventDefault(); a && (a.paused ? a.play() : a.pause()); }
+  else if (["1", "2", "3", "4"].includes(e.key)) judge(CHOICES[+e.key - 1][0]);
+  else if (e.key === "ArrowRight") $("next").click();
+  else if (e.key === "ArrowLeft") $("prev").click();
+});
+applyFilter();
+</script>
+</body>
+</html>

@@ -1,6 +1,20 @@
 # Study 4: what the recognizer hides
 
-**Status: plan, nothing run yet (2026-11-30).**
+**Status (2026-12-01): steps 1–3 run on the 162 recordings with public audio; listening queue built, not yet judged.**
+
+Focus: the transcripts, not Tilawa's mistake checker. Its phoneme stream is compared
+with the OpenAI transcript word by word against the reference (`transcripts.py`).
+
+| Code | Does |
+|---|---|
+| `make_manifest.py` | recordings with audio and their annotated passage |
+| `runner/run.mjs` | runs `@tilawa/core` 2.0.0 (declared passage or free recitation), saves events and phonemes |
+| `word_map.py` | Tilawa's Uthmani word positions to the dataset's simple-clean tokens |
+| `compare.py` | Tilawa's checker decisions vs the gold events |
+| `transcripts.py` | per reference word: OpenAI (via gold) vs Tilawa (phonemes) — match / differ / missing, plus pause, vowel and one-consonant levels |
+| `listen.py`, `listen_template.html` | local page: each disagreement as an audio clip with both transcripts and verdict keys |
+
+Outputs (run files, clips, verdicts) stay outside the repository.
 
 ## Question
 

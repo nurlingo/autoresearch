@@ -1,0 +1,9 @@
+{
+  "name": "study4-tilawa-runner",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tilawa/core": "2.0.0",
+    "onnxruntime-node": "1.23.2"
+  }
+}
