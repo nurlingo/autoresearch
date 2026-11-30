@@ -30,7 +30,9 @@ components 0.483 → pilot agent detector (rubric + 20 constructed examples, dep
 Public release: https://huggingface.co/datasets/nurlingo/quran-recitation-events
 (v1 train only, 2026-11-29; v2 with the test split and the audio of the two consenting
 reciters, 2026-11-30, after all experiments). Build: `python3 -I study3/tools/build_public_release.py --frozen <snapshot>
---out <dir>` builds the train-only bundle. The public annotation guide is
+--out <dir>` builds the bundle (both splits; add `--audio <dir>` for the consenting reciters'
+audio), then `study3/tools/build_parquet.py <dir>` (needs `datasets`) adds the Parquet
+files the Hugging Face configs load. The public annotation guide is
 `study3/tools/release_templates/ANNOTATION-GUIDE.md` (same rules as the internal
 working guide, without process history). The reference is Tanzil simple-clean,
 verified identical on all 6,236 ayahs apart from the surah-initial basmala kept as
