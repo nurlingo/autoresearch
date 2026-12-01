@@ -16,6 +16,25 @@ with the OpenAI transcript word by word against the reference (`transcripts.py`)
 
 Outputs (run files, clips, verdicts) stay outside the repository.
 
+### First results (before listening)
+
+- **The phoneme stream is the same in both modes** on all 162 recordings: the
+  transcript comparison does not depend on whether the passage is declared.
+- **Per reference word (9,528 words):** both match 8,850; OpenAI shows a mistake where
+  Tilawa hears the reference 256; Tilawa shows one where OpenAI matches 84; both show
+  one 382. Pause endings, vowel length and single-consonant differences are kept apart
+  (348 words differ by one consonant: pronunciation or recognizer noise).
+- **Listening queue:** 425 items (137 OpenAI-only, 78 Tilawa-only, 210 extra material).
+- **One dropped stretch:** in one recording the OpenAI transcript is empty for 12
+  consecutive ayahs (about 55 s of speech at normal loudness); Tilawa hears all 12 in
+  order. The gold records them as omissions. To be confirmed by ear; if confirmed, the
+  cause is likely how the audio reached the recognizer, not recognition.
+- **Free recitation (Tilawa finds the place itself):** 98.4% of the recited ayahs
+  found, 94.1% of reported ayahs right; 123 of 162 recordings exactly right. Misses
+  are surahs opening with letter names (7:1, 19:1, 42:1); wrong additions are mostly
+  a neighbouring ayah, or 2:67 locked during the isti'adha. Free mode ran about 2.7x
+  faster than real time on an M4, declared mode about 14x.
+
 ## Question
 
 The study 3 annotations (`granular-100x100-v1.0`, published as
