@@ -80,8 +80,11 @@ fact about the setup, not a finding about the data).
   recognizer; `SCORING.md` at 1e90d65; `bot_rerun_openai.jsonl` lists the 60
   re-transcriptions of the earlier export (all `gpt-4o-mini-transcribe`), 32 of them
   dataset recordings.
-- **Not established:** that the 13 recordings of 2026-02-12 went through OpenAI rather
-  than Tarteel; the absence of vowel marks is the only evidence.
+- **Developer's account (2026-12-02):** every transcript of these recordings was
+  produced by OpenAI; OpenAI occasionally returned vowel marks; Google was tried for
+  a while and then dropped in favour of OpenAI. This is from memory, not from a log:
+  no record shows which recognizer produced each stored transcript, and the 13
+  recordings of 2026-02-12 have no evidence beyond it and the absence of vowel marks.
 - **Done:** the dataset card names the recognizer and the 168/32 split (release
   2026-12-02).
 
