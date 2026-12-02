@@ -64,8 +64,8 @@ annotations.
 All 200 transcripts were produced by OpenAI `gpt-4o-mini-transcribe`, the
 application's recognizer for this recording mode: 168 as the application stored them,
 and 32 transcribed again with the same model during data cleaning because the stored
-transcript was missing or came from an earlier recognizer. Vowel marks were removed
-afterwards.
+transcript was missing or had vowel marks (30 of those 32 were made before 2026-02-12,
+when the application used an earlier recognizer). Vowel marks were removed afterwards.
 
 ## Contents
 
