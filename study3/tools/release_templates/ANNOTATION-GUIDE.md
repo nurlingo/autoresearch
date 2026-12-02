@@ -1,15 +1,19 @@
 # Annotation guide
 
-This is the rubric every recording in this dataset was annotated under. It is
+This is the rubric every transcript in this dataset was annotated under. It is
 also the specification a solution is scored against: `evaluate.py` checks
 predictions against annotations made with these rules.
 
 ## What you annotate
 
-Each recording is an ASR transcript of a learner reciting a passage of the
-Quran from memory, already split into ayah units, each with its ayah id and the
-reference text of that ayah. Compare the transcript with the reference and
-record every difference as an event with a label and a location.
+A learner recites a passage of the Quran from memory into the application; that
+is a **recording**. A speech recognizer turns its **audio** into a **transcript**.
+Each case gives one transcript, already split into ayah units, each with its ayah
+id and the reference text of that ayah. Compare the transcript with the reference
+and record every difference as an event with a label and a location.
+
+You annotate the transcript, not the audio. If the recognizer wrote something
+other than what was said, the annotation still follows what is written.
 
 Annotate what is written. Do not infer the audio, the reciter's intent, or
 whether the recognizer caused a mismatch. Do not remove repeats or repair the
@@ -33,7 +37,7 @@ is empty. Otherwise every difference gets exactly one of ten labels.
 | Label | Use when |
 |---|---|
 | `substitution_mistake` | Reference words are replaced by something else that is not repaired. This includes a correct attempt followed by an incorrect restatement. |
-| `omission_mistake` | Reference material is missing and not restored, including at the start or end of a recording. |
+| `omission_mistake` | Reference material is missing and not restored, including at the start or end of a transcript. |
 | `insertion_mistake` | Extra transcript words that are neither a repeat nor part of a recognizable repair or restatement. |
 | `substitution_corrected` | A wrong attempt is followed by its correct repair. Select both attempts. |
 | `omission_corrected` | Skipped material is restored later, within or across ayahs. Link the empty anchor where it was skipped to the restored words. |
@@ -55,7 +59,7 @@ One unit can have several events. A possible recognizer error never turns a
 4. Check coverage: do not drop a difference because the unit already has an
    event, and do not label the same attempt twice.
 5. Write a note for each event saying why the label was chosen, and a summary
-   for the recording.
+   for the case.
 
 ## Attempts and repairs
 
@@ -77,7 +81,7 @@ One unit can have several events. A possible recognizer error never turns a
 ## Omissions
 
 A missing beginning, interior or ending is an omission. There is no exemption
-for the last ayah of a recording: position does not show that the reciter meant
+for the last ayah of a transcript: position does not show that the reciter meant
 to stop. A wholly missing ayah inside the recited passage is an empty unit. Do
 not infer omissions from arbitrary gaps in ayah ids or past a completed final
 ayah.
@@ -151,5 +155,5 @@ They do not claim that every written difference proves an error in the audio.
 
 If a new context does not fit these rules, record it as an open question
 instead of inventing a label or quietly widening a rule. In this dataset, a
-recording with an open question was left out rather than included with a
+case with an open question was left out rather than included with a
 hedged label, which is why there is no `uncertain` label.

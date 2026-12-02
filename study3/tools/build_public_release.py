@@ -74,7 +74,7 @@ def public_id(text: str) -> str:
     return re.sub(r"\br(\d{3})\b", r"test-\1", text)
 
 
-def release_record(rec: dict, split: str) -> dict:
+def release_record(rec: dict, split: str, audio_cases: set[str] = frozenset()) -> dict:
     rec = json.loads(public_id(json.dumps(rec, ensure_ascii=False)))  # notes may cite test cases
     units = [{k: u[k] for k in ("chunk_idx", "ayah_id", "transcript", "transcript_tokens",
                                 "reference_text", "reference_tokens", "event_ids")}
@@ -91,7 +91,7 @@ def release_record(rec: dict, split: str) -> dict:
                           "words": ref.get("words", "")},
             "note": clean(e.get("note") or ""),
         })
-    return {"case_id": rec["case_id"], "split": split, "summary": clean(rec.get("summary") or ""),
+    return {"case_id": rec["case_id"], "split": split, "has_audio": rec["case_id"] in audio_cases, "summary": clean(rec.get("summary") or ""),
             "transcript": rec["transcript"], "units": units, "events": events}
 
 
@@ -122,8 +122,11 @@ def main() -> int:
     out = a.out
     (out / "data").mkdir(parents=True)
     (out / "baselines").mkdir()
-    rows = [release_record(r, "train") for r in train]
-    test_rows = [release_record(r, "test") for r in test]
+    audio_cases = set()
+    if a.audio:
+        audio_cases = {public_id(k) for k in json.loads((a.audio / "reciters.json").read_text())}
+    rows = [release_record(r, "train", audio_cases) for r in train]
+    test_rows = [release_record(r, "test", audio_cases) for r in test]
     (out / "data/train.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     (out / "data/test.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in test_rows))
     shutil.copy(HERE / "quran-reference.json", out / "data/quran-reference.json")
@@ -173,7 +176,7 @@ def main() -> int:
             for p in sorted(out.rglob("*")) if p.is_file()]
     (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
     allr = rows + test_rows
-    print(f"wrote {out}: {len(rows)}+{len(test_rows)} recordings, {sum(len(r['units']) for r in allr)} units, "
+    print(f"wrote {out}: {len(rows)}+{len(test_rows)} cases (transcripts), {sum(len(r['units']) for r in allr)} units, "
           f"{sum(len(r['events']) for r in allr)} events"
           + (f", {len(reciters)} audio files" if a.audio else ""))
     return 0
