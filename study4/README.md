@@ -16,6 +16,8 @@ with the OpenAI transcript word by word against the reference (`transcripts.py`)
 
 Outputs (run files, clips, verdicts) stay outside the repository.
 
+Findings and what was done about each: [FINDINGS.md](FINDINGS.md).
+
 ### First results (before listening)
 
 - **The phoneme stream is the same in both modes** on all 162 recordings: the
